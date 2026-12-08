@@ -142,6 +142,26 @@ jobs:
             UniXNU/out/sheng/macos-27.3-26C5035r/sheng_macos/tree/.cache/xnu-work
             UniXNU/out/sheng/macos-27.3-26C5035r/sheng_macos/tree/.cache/fakeroot
             UniXNU/out/sheng/macos-27.3-26C5035r/sheng_macos/tree/build/xnu
+      - name: Pre-fetch locked FreeBSD source
+        run: |
+          python3 - <<'PYTHON'
+          import json, subprocess
+          from pathlib import Path
+          wifi = Path('device/drivers/Ath12kWifi')
+          freebsd = json.loads((wifi / 'tools/source-lock.json').read_text())['freebsd']
+          checkout = wifi / 'deps/freebsd'
+          if not checkout.exists():
+              subprocess.run(['git', 'clone', '--depth', '1', '--no-checkout', '--filter=blob:none',
+                              freebsd['url'], str(checkout)], check=True)
+          head = subprocess.run(['git', '-C', str(checkout), 'rev-parse', 'HEAD'],
+                                capture_output=True, text=True)
+          if head.returncode != 0 or head.stdout.strip() != freebsd['commit']:
+              subprocess.run(['git', '-C', str(checkout), 'fetch', '--depth', '1', 'origin',
+                              freebsd['commit']], check=True)
+              subprocess.run(['git', '-C', str(checkout), 'sparse-checkout', 'init', '--cone'], check=True)
+              subprocess.run(['git', '-C', str(checkout), 'checkout', '--detach',
+                              freebsd['commit']], check=True)
+          PYTHON
       - name: Prepare installation
         working-directory: UniXNU
         run: |
