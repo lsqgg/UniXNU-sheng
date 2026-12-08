@@ -162,6 +162,23 @@ jobs:
               subprocess.run(['git', '-C', str(checkout), 'checkout', '--detach',
                               freebsd['commit']], check=True)
           PYTHON
+      - name: Patch rust-pac-rewrite for outlined callee-saved tail calls
+        run: |
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          p = Path('UniXNU/scripts/rust-pac-rewrite.py')
+          text = p.read_text()
+          old = "if 'OUTLINED_FUNCTION_' in sym_name and 0 <= tracked <= 17:"
+          new = "if 'OUTLINED_FUNCTION_' in sym_name and (0 <= tracked <= 17 or 19 <= tracked <= 28):"
+          if old not in text:
+              if new in text:
+                  print('rust-pac-rewrite.py already patched')
+              else:
+                  raise SystemExit('expected pattern not found in UniXNU/scripts/rust-pac-rewrite.py')
+          else:
+              p.write_text(text.replace(old, new, 1))
+              print('patched UniXNU/scripts/rust-pac-rewrite.py to allow outlined tail calls in x19..x28')
+          PYTHON
       - name: Prepare installation
         working-directory: UniXNU
         run: |
