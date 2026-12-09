@@ -179,6 +179,27 @@ jobs:
               p.write_text(text.replace(old, new, 1))
               print('patched UniXNU/scripts/rust-pac-rewrite.py to allow outlined tail calls in x19..x28')
           PYTHON
+      - name: Shift entry probe caves to fit Xcode 26.6 panic screen
+        run: |
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          old = "CAVES = {1: 0xFFFFFFF00B9D0500, 2: 0xFFFFFFF00B9D0560, 3: 0xFFFFFFF00B9D05C0, 4: 0xFFFFFFF00B9D0620}"
+          new = "CAVES = {1: 0xFFFFFFF00B9D04A0, 2: 0xFFFFFFF00B9D0500, 3: 0xFFFFFFF00B9D0560, 4: 0xFFFFFFF00B9D05C0}"
+          patched = 0
+          for p in (Path('device/scripts/patch-xnu-entry-probe.py'), Path('UniXNU/scripts/patch-xnu-entry-probe.py')):
+              if not p.is_file():
+                  continue
+              text = p.read_text()
+              if old in text:
+                  p.write_text(text.replace(old, new, 1))
+                  print(f'patched {p}')
+                  patched += 1
+              elif new in text:
+                  print(f'already patched {p}')
+                  patched += 1
+          if patched == 0:
+              raise SystemExit('expected CAVES definition not found in patch-xnu-entry-probe.py')
+          PYTHON
       - name: Prepare installation
         working-directory: UniXNU
         run: |
