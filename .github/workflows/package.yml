@@ -130,6 +130,14 @@ jobs:
           ref: ${{ steps.refs.outputs.unixnu_ref }}
           path: UniXNU
           submodules: recursive
+      - name: apply AppleKeyStoreState PR #10 (92c55809)
+        run: |
+          git -C UniXNU/drivers/AppleKeyStoreState fetch origin pull/10/head:pr-10
+          git -C UniXNU/drivers/AppleKeyStoreState checkout -f 92c5580977106e923b4ba6cf4b9c48564b2f57b7
+          git -C UniXNU add drivers/AppleKeyStoreState
+          git -C UniXNU -c user.name=ci -c user.email=ci@local commit -m "ci: pin AppleKeyStoreState PR #10 (92c55809)"
+          git -C UniXNU/drivers/AppleKeyStoreState log -1 --oneline
+          python3 UniXNU/drivers/AppleKeyStoreState/test_keybag_crypto.py
       - uses: actions/checkout@v4
         with:
           repository: UniXNU/NativeMetal
